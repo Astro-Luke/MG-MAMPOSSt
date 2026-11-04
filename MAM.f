@@ -1412,7 +1412,7 @@ c
           rs=r200/cmean
 
 c     Analysis of the Euclid sample. Ha-line galaxies, should have rc = 4*rs          
-          if (kfs2.eq.1) rc = 4 * rs
+          if (kfs2.eq.1) rc = 2 * rs
          endif
          
 c     a_ML forced = r_s
@@ -2523,7 +2523,7 @@ c     concentration from c=c(M)
 c
                   rs=r200/cmean
                   !Flagship: assumes a specific value for rc
-                  if (kfs2.eq.1) rc = 4 * rs
+                  if (kfs2.eq.1) rc = 2 * rs
                   
                   write(*,*) 'with rc, rs: ', rc, rs
                   
@@ -7826,7 +7826,7 @@ c
          rm200=100.*hz*hz/grav*r200new**3
          cmean=6.76*(rm200/1.e12)**(-0.098)
          rsnew=r200new/cmean
-         if (kfs2.eq.1) rcnew = 4 * rsnew
+         if (kfs2.eq.1) rcnew = 2 * rsnew
       endif
 
       if (klfm.eq.1) then ! LfM (TLM in Mamon et al. 2013)
