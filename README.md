@@ -21,7 +21,7 @@ The code requires a Fortran90 compiler or higher and makes use of the Python3 [g
 
 ### Documentation
 
-MG-MAMPOSSt has been developed by L. Pizzuti, I.D. Saltas G. Mamon L. Amendola and A. Biviano from the MAMPOSSt version of A. Biviano, with a precious contribution by S. Sartor and S. Sanseverinati. 
+MG-MAMPOSSt has been developed by L. Pizzuti, I.D. Saltas, L. Chierichetti. G. Mamon L. Amendola and A. Biviano from the MAMPOSSt version of A. Biviano, with a precious contribution by S. Sartor and S. Sanseverinati. 
 This is version 2.0, which implements some additional features with respect to version 1.0, including:
 - Multi-Component run
 - new MG models
