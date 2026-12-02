@@ -1015,7 +1015,7 @@ c   if the best fit are out of the range, stop the code
       if(rbetanew.gt.rbetaup.or.rbetanew.lt.rbetalow) then
         write(*,*) 'Warning: best fit "rbeta" outside the prior range'
         write(*,*) 'redefine the best fit "rbeta" as the average value'
-        rbetanew=(rbetaup+rbetanew)/2
+        rbetanew=(rbetaup+rbetalow)/2
       endif
       
       if(rjafnew.gt.rjaup.or.rjafnew.lt.rjalow) then
@@ -1027,13 +1027,13 @@ c   if the best fit are out of the range, stop the code
       if(xmsnew.gt.xmaup.or.xmsnew.lt.xmalow) then
         write(*,*) 'Warning: best fit "M*/L" outside the prior range'
         write(*,*) 'redefine the best fit "M*/L" as the average value'
-        xmsnew=(xmaup-xmalow)/2
+        xmsnew=(xmaup+xmalow)/2
       endif 
       
       if(dA3new.gt.dA3up.or.dA3new.lt.dA3low) then
         write(*,*) 'Warning: best fit "dA3" outside the prior range'
         write(*,*) 'redefine the best fit "dA3" as the average value'
-        dA3new=(dA3up-dA3low)/2
+        dA3new=(dA3up+dA3low)/2
       endif 
       
       
