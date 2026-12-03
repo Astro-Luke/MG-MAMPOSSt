@@ -22,6 +22,7 @@ from collections.abc import Iterable #For checking arrays
 
 from sys import exit
 import os
+from datetime import datetime
 
 
 VERSION="2.0"
@@ -132,10 +133,6 @@ if (args.massfolder != None):
 
 workdir = os.getcwd()
 
-namefold = os.path.join(workdir,dnamefold)
-#if the directory doesn't exist, create it
-if not os.path.exists(namefold):
-    os.mkdir(namefold) 
     
 if (args.plot != None and args.plot.lower() == "false"):
     plot = False
@@ -145,6 +142,62 @@ if (args.plotm200 != None and args.plotm200.lower() == "false"):
     
 if (args.color != None):
     colore = args.color
+
+def read_parameter_value(path, key, default):
+    pattern = re.compile(
+        r"^\s*" + re.escape(key) + r"\s*=\s*([^!#\s]+)"
+    )
+
+    with open(path, "r", encoding="utf-8") as parameter_file:
+        for line in parameter_file:
+            match = pattern.match(line)
+            if match:
+                return match.group(1)
+
+    return default
+
+
+def safe_name(value):
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", str(value))
+
+
+posterior_name = os.path.splitext(os.path.basename(name_like))[0]
+mass_model = read_parameter_value(read_input, "M(r)", "unknown")
+nsample = read_parameter_value(read_input, "Nsample", "unknown")
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+run_name = (
+    safe_name(posterior_name)
+    + "_"
+    + safe_name(mass_model)
+    + "_N"
+    + safe_name(nsample)
+    + "_"
+    + timestamp
+)
+
+plot_directory = os.path.join(workdir, "Plots", run_name)
+os.makedirs(plot_directory, exist_ok=False)
+
+
+def save_plot(filename, figure=None):
+    if figure is None:
+        figure = plt.gcf()
+
+    base_path = os.path.join(plot_directory, filename)
+    figure.savefig(base_path + ".png", dpi=300, bbox_inches="tight")
+    figure.savefig(base_path + ".pdf", bbox_inches="tight")
+
+
+with open(os.path.join(plot_directory, "run_info.txt"), "w",
+          encoding="utf-8") as info_file:
+    info_file.write("Posterior file: " + str(name_like) + "\n")
+    info_file.write("Parameter file: " + str(read_input) + "\n")
+    info_file.write("Mass model: " + str(mass_model) + "\n")
+    info_file.write("Nsample: " + str(nsample) + "\n")
+    info_file.write("Created: " + timestamp + "\n")
+
+print("Plots will be saved in: " + plot_directory)
 
 # =============================================================================
 
@@ -421,6 +474,7 @@ if np.any(il == 0) and plotm200 and mass_string != "RG":
     plt.tick_params(axis="x", labelsize=fontlabel)
     plt.tick_params(axis="y", labelsize=fontlabel)
 
+    save_plot("M200_posterior")
     plt.show()
 
 #==============================================================================
@@ -635,6 +689,7 @@ if total == 1:
     plt.tick_params(axis="x", labelsize=fontlabel)
     plt.tick_params(axis="y", labelsize=fontlabel)
     plt.plot(plotf[:,0],plotf[:,1], lw=3,c='black')
+    save_plot("posterior_1d")
     plt.show()
     
     samples = MCSamples(samples=first,names = names, labels = labels)
@@ -682,7 +737,8 @@ g.settings.axes_fontsize = 20
 g.settings.axes_labelsize=20
 g.triangle_plot([samples], filled=True, line_args=[{'ls':'-', 'color':colore}], 
      contour_colors=[colore])
-plt.show() 
+save_plot("triangle")
+plt.show()
 plt.close('all')   # <--- importantissimo
 del g              # opzionale, ma aiuta
 #=============================================================================
@@ -1168,6 +1224,7 @@ if plot:
     if labels:
         ax.legend(fontsize=24)
 
+    save_plot("mass_profile", fig)
     plt.show()
 
     # ============================================================
@@ -1252,8 +1309,12 @@ if plot:
     plt.xlabel('r [Mpc]',size=font)
     plt.ylabel(r'$\beta(r)$',size=font)
     
+    save_plot("anisotropy_profile")
     plt.show()
-    saveBeta = 'beta_'+anis_string+'_MASS_'+mass_string+'.dat'
+    saveBeta = os.path.join(
+        plot_directory,
+        'beta_' + anis_string + '_MASS_' + mass_string + '.dat'
+    )
     outbeta = np.column_stack((r,bmedian,bmlow,bmup,bmlow95,bmup95))
     head = 'r [Mpc]\t beta\t low68\t up68\t low95\t up95\t'
     np.savetxt(saveBeta,outbeta,header = head, fmt ='%3.4f')

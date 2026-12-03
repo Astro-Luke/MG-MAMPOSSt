@@ -1,0 +1,12 @@
+data/vel_galCLUMPS.dat
+input_pars/pars_gnfw_lensing.txt
+Output/rnvn.dat
+Output/NRpar.dat
+Output/NRbin.dat
+Output/NRfit.dat
+Output/MaxLik_gNFW_lensing.dat
+Output/svbin.dat
+Output/svfit.dat
+data/vel_bcg.dat
+lensing/macsj1206_nfw.dat
+Output/GasGal_mass.txt

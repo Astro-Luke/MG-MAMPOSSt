@@ -1,5 +1,6 @@
        common /params/rinfinity,rlow,rup,rc,al,rs,cbe,r200g,Omegam,wr2,
      &     xmin,v200,h0,screen,screeg,fscren,Scr,smingrid,Rx,rst,r200t,
+     &     gammat,wgamma,wx_r2gamma,wx_rsgamma,
      &     rlowin,rupin,r200,r200min,rsg,texpo,timar,tkappa,zeb,Olam,wx,
      &     cbeg,rcut,vainp,za,rv,dang,rcg,tmmin,tmassg,tmingrid,Aa,Bb,
      &     tstrnz,text,tmass,hone,honeg,hmin,tmlow,tmup,blow,bup,rcup,

@@ -310,7 +310,12 @@ c     Free rbeta for gT or gOM models
       
       !This is to add the probabiltiy distribution from lensing
       naddlens = 0
-   
+
+      gammat = 0.0d0
+      wgamma = 0.2d0
+      wx_r2gamma = 0.0d0
+      wx_rsgamma = 0.0d0
+
       !Default: nmcmc run 
       nmcmc = 1
       
@@ -325,7 +330,8 @@ c     Free rbeta for gT or gOM models
      
       noPrior = 0 !Set equal to 1 if you want to store all the MCMC values
                  !when reading a lensing chain
-     
+
+
   ! ios is negative if an end of record condition is encountered or if
   ! an endfile condition was detected.  It is positive if an error was
   ! detected.  ios is zero otherwise.
@@ -883,9 +889,8 @@ c   ******** now we read the prior type (flat or Gaussian) ************
                 if (ios.eq.-1) then
                     ios=0
                     Nsample=400000
-                endif 
-            
-!              lensing                 
+                endif
+!              lensing
             case ('nlens')
                 read(buffer, *, iostat=ios) nlens
                 if (ios.eq.-1) then
@@ -923,7 +928,75 @@ c   ******** now we read the prior type (flat or Gaussian) ************
                       rst=0.0d0
                     endif
                 endif
-  
+            case ('gammat')
+                read(buffer, *, iostat=ios) gammat
+                if (ios.eq.-1) then
+                    ios=0
+                    if (nlens.eq.1.and.naddlens.eq.0.and.kmp.eq.10) then
+                      write(*,*) 'error: gNFW lensing mode requires an'
+                      write(*,*) 'input value for gamma. '
+                      write(*,*) 'Switching to nlens=0'
+                      nlens=0
+                      gammat=0.0d0
+                    endif
+                endif
+            case ('delta1')
+                read(buffer, *, iostat=ios) wr2
+                if (ios.ne.0) then
+                    ios=0
+                    wr2=0.1d0
+                endif
+
+            case ('delta2')
+                read(buffer, *, iostat=ios) wr
+                if (ios.ne.0) then
+                    ios=0
+                    wr=0.3d0
+                endif
+
+            case ('delta3')
+                read(buffer, *, iostat=ios) wx
+                if (ios.ne.0) then
+                    ios=0
+                    wx=0.0d0
+                endif
+
+            case ('wgamma')
+                read(buffer, *, iostat=ios) wgamma
+                if (ios.ne.0) then
+                    ios=0
+                    wgamma=0.2d0
+                endif
+                if (wgamma.le.0.0d0) then
+                    write(*,*) 'WARNING: wgamma must be positive'
+                    wgamma=0.2d0
+                endif
+
+            case ('corr_r200_gamma')
+                read(buffer, *, iostat=ios) wx_r2gamma
+                write(*,*) 'PARSER corr_r200_gamma: ios, value = ',
+     &                     ios,wx_r2gamma
+                if (ios.ne.0) then
+                    ios=0
+                    wx_r2gamma=0.0d0
+                endif
+                if (dabs(wx_r2gamma).ge.1.0d0) then
+                    write(*,*) 'WARNING: invalid corr_r200_gamma'
+                    wx_r2gamma=0.0d0
+                endif
+
+            case ('corr_rs_gamma')
+                read(buffer, *, iostat=ios) wx_rsgamma
+                write(*,*) 'PARSER corr_rs_gamma: ios, value = ',
+     &                     ios,wx_rsgamma
+                if (ios.ne.0) then
+                    ios=0
+                    wx_rsgamma=0.0d0
+                endif
+                if (dabs(wx_rsgamma).ge.1.0d0) then
+                    write(*,*) 'WARNING: invalid corr_rs_gamma'
+                    wx_rsgamma=0.0d0
+                endif
             case ('GaussianPrior')
                 read(buffer, *, iostat=ios) ipriorGauss
                 if (ios.eq.-1) then
@@ -1131,6 +1204,12 @@ c*********** parameter limits ******************************************
          end if
       end do
 
+      write(*,*) 'FINAL PARSER LENSING PARAMETERS:'
+      write(*,*) 'r200t, rst, gammat = ',r200t,rst,gammat
+      write(*,*) 'wr2, wr, wgamma    = ',wr2,wr,wgamma
+      write(*,*) 'wx, rho13, rho23   = ',
+     &            wx,wx_r2gamma,wx_rsgamma
+
       if (addrup) then
          if (read2) rupin=r200g !if not given, set the maximum fitting radius
                                 !equal to the guess value of r200
@@ -1174,6 +1253,7 @@ c*********** parameter limits ******************************************
         kbcg = 1
         kbary = 1
       endif
+
 
 c************************************************************************
 

@@ -1146,6 +1146,12 @@ c   if the best fit are out of the range, stop the code
             fmlb=-Nclust*Plens(r200,rs)
            endif
          endif
+         if (kmp.eq.10) then
+           fmlb=fmlb-Plens_gamma(r200,rs,dA3)
+           if (nlonly.eq.1) then
+            fmlb=-Nclust*Plens_gamma(r200,rs,dA3)
+           endif
+         endif
          !TO ADD LENSING BCG (constraints on rjaffe and gamma)
          !First attempt - only rs and r200
          if (kmp.eq.17) then 
@@ -1544,6 +1550,11 @@ c  Screening radius for Einasto or Burkert profile
             
             if (nlonly.eq.1) fml2= Nclust*plen
           endif
+          if (kmp.eq.10.and.naddlens.eq.0) then
+            plen=-Plens_gamma(r200n,rsn,dA3n)
+            fml2=fml2+Nclust*plen
+            if (nlonly.eq.1) fml2=Nclust*plen
+          endif
           !TO ADD BCG LENSING
          !First attempt - only rs and r200
          if (kmp.eq.17) then 
@@ -1691,18 +1702,30 @@ c =================================================
           call sigmaeva(npar,sigma)
      
           if (mod(icount,100).eq.0) then
+
+c          Quantity displayed as the lensing contribution
+           plenout=dlp
+
+c          For the analytic gNFW lensing likelihood, Plens_gamma
+c          returns log(P_lens), while we display -log(P_lens)
+           if (nlens.eq.1.and.kmp.eq.10.and.naddlens.eq.0) then
+            plenout=-Plens_gamma(r200n,rsn,dA3n)
+           endif
+
            write(*,*) icount, 'trials accepted'
            write(*,*) ' '
            if(kbdt.eq.1) then
             write(*,*) 'r200,rc,rs,cbe,tmass,screen,A3,cbe0,rbeta,',
-     &      'rjaf,xmstar, -log(Pmam), plen, -log(Lbcg)'
+     &      'rjaf,xmstar, -log(Pmam), -log(Plens), -log(Lbcg)'
             write (*,418) r200n, rcn, rsn, cbn,
-     &       tmassn, scrn, dA3n, cb0n,rben,rjan,xmsn,fml2, dlp, chibcg2
+     &       tmassn, scrn, dA3n, cb0n,rben,rjan,xmsn,fml2,
+     &       plenout, chibcg2
            else
             write(*,*) 'r200,rc,rs,cbe,tmass,screen,A3,cbe0,rbeta,',
-     &      'rjaf,xmstar, -log(Pmam), plen'
+     &      'rjaf,xmstar, -log(Pmam), -log(Plens)'
             write (*,428) r200n, rcn, rsn, cbn,
-     &       tmassn, scrn, dA3n, cb0n,rben,rjan,xmsn,fml2, dlp           
+     &       tmassn, scrn, dA3n, cb0n,rben,rjan,xmsn,fml2,
+     &       plenout
            endif     
           endif
           
@@ -2648,6 +2671,11 @@ cc               if (kintd.eq.1) rc=0.85*rs
              if(kmody.eq.1.and.kmp.ne.8) then
               fml=fml-Nclust*Plens(r200,rs)
               if (nlonly.eq.1) fml=-Plens(r200,rs)*Nclust
+             endif
+             if (kmp.eq.10.and.naddlens.eq.0) then
+              plen=Plens_gamma(r200,rs,dA3)
+              fml=fml-Nclust*plen
+              if (nlonly.eq.1) fml=-Nclust*plen
              endif
              !TO ADD BCG LENSING
              !First attempt - only rs and r200
@@ -9857,6 +9885,104 @@ c************* MODIFIED averaged over all redshift *********************
          
        end
        
+
+!***********************************************************************
+
+!> \ingroup WL
+       function Plens_gamma(r2x,rsx,gamx)
+!>  @author L. Pizzuti
+!>  @details This function computes the logarithm of a trivariate
+!!   Gaussian probability distribution for the gNFW lensing mock.
+!!   The distribution is centered on the external values
+!!   `r200t`, `rst` and `gammat`.
+!!
+!!   The relative standard deviations of `r200` and `rs` are given
+!!   by `wr2` and `wr`, respectively, while `wgamma` is the absolute
+!!   standard deviation of the inner slope `gamma`.
+!!
+!!   The correlation coefficients are given by:
+!!   `wx` for `(r200,rs)`,
+!!   `wx_r2gamma` for `(r200,gamma)`,
+!!   `wx_rsgamma` for `(rs,gamma)`.
+!!
+!!   The function returns `log(P_lens)` up to an additive constant,
+!!   consistently with the original `Plens` function.
+
+        implicit real*8 (a-h,o-z)
+        implicit integer*4 (i-n)
+
+        include 'paramsoptS.i'
+
+c       Central values of the mock lensing distribution
+        r22g=r200t
+        rssg=rst
+        gamg=gammat
+
+c       Same fallback values adopted in the original Plens function
+        if (r200t.le.0.1d0) r22g=r200g
+        if (rst.le.0.03d0) rssg=rsg
+
+c       Standard deviations
+        sigmar2=r22g*wr2
+        sigmars=rssg*wr
+        sigmag=wgamma
+
+c       Correlation coefficients
+        rho12=wx
+        rho13=wx_r2gamma
+        rho23=wx_rsgamma
+
+c       Check the standard deviations
+        if (sigmar2.le.0.0d0.or.sigmars.le.0.0d0.or.
+     &      sigmag.le.0.0d0) then
+           write(*,*) 'ERROR in Plens_gamma: non-positive sigma'
+           stop
+        endif
+
+c       Individual correlation coefficients must satisfy |rho| < 1
+        if (dabs(rho12).ge.1.0d0.or.
+     &      dabs(rho13).ge.1.0d0.or.
+     &      dabs(rho23).ge.1.0d0) then
+           write(*,*) 'ERROR in Plens_gamma: |rho| must be < 1'
+           write(*,*) 'rho(r200,rs)    = ',rho12
+           write(*,*) 'rho(r200,gamma) = ',rho13
+           write(*,*) 'rho(rs,gamma)   = ',rho23
+           stop
+        endif
+
+c       Determinant of the 3x3 correlation matrix
+        detcorr=1.0d0+2.0d0*rho12*rho13*rho23
+     &         -rho12*rho12-rho13*rho13-rho23*rho23
+
+c       The correlation matrix must be positive definite
+        if (detcorr.le.1.0d-10) then
+           write(*,*) 'ERROR in Plens_gamma: invalid correlations'
+           write(*,*) 'rho(r200,rs)    = ',rho12
+           write(*,*) 'rho(r200,gamma) = ',rho13
+           write(*,*) 'rho(rs,gamma)   = ',rho23
+           write(*,*) 'det(R)          = ',detcorr
+           stop
+        endif
+
+c       Standardized displacements from the Gaussian centre
+        z1=(r2x-r22g)/sigmar2
+        z2=(rsx-rssg)/sigmars
+        z3=(gamx-gamg)/sigmag
+
+c       Quadratic form z^T R^{-1} z
+        quad=((1.0d0-rho23*rho23)*z1*z1
+     &       +(1.0d0-rho13*rho13)*z2*z2
+     &       +(1.0d0-rho12*rho12)*z3*z3
+     &       +2.0d0*(rho13*rho23-rho12)*z1*z2
+     &       +2.0d0*(rho12*rho23-rho13)*z1*z3
+     &       +2.0d0*(rho12*rho13-rho23)*z2*z3)
+     &       /detcorr
+
+c       Logarithm of the lensing probability, up to a constant
+        Plens_gamma=-0.5d0*quad
+
+        return
+       end
 
 
 
